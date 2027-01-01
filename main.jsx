@@ -1,9 +1,9 @@
 import React,{useMemo,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {TrainFront,History,CircleHelp,MapPin,Clock3,Timer,Dices,X,ChevronDown,RotateCcw,Map,ArrowUpRight} from 'lucide-react'
+import {TrainFront,History,CircleHelp,MapPin,Clock3,Timer,Dices,X,ChevronDown,RotateCcw,Map} from 'lucide-react'
 import {stations,choices,draw,date,allStations,counties,label,holiday} from './routes'
 import Scene from './Scene'
-import ReachMap,{Trip} from './Map'
+import ReachMap,{Trip,StationLink} from './Map'
 import './style.css'
 
 const Artwork=React.memo(Scene)
@@ -45,6 +45,13 @@ function App(){
   })
   const modal=useRef()
   const origin=normalize(station)
+  function chooseStation(name){
+    setStation(name)
+    if(!name){
+      setTime('')
+      setLimit('')
+    }
+  }
 
   const options=useMemo(()=>choices(origin,time,Number(limit),transfers,hsr),[origin,time,limit,transfers,hsr])
   const showMap=!!(origin&&limit&&options.size)
@@ -72,15 +79,15 @@ function App(){
       </section>
       <form onSubmit={e=>{e.preventDefault();random()}}>
         <div className="fields">
-          <div className="station"><b><MapPin/>出發車站</b>
+          <div className="station"><div className="stationTitle"><b><MapPin/>出發車站</b>{origin&&<StationLink name={origin}/>}</div>
             <button type="button" className="input" onClick={()=>open('station')}><span>{label(station,hsr)||'不限車站'}</span><ChevronDown/></button>
           </div>
           <label><b><Clock3/>出發時間</b>
             <div className="input time">{!time&&<span>不限時間</span>}
-              <input aria-label="出發時間" type="time" className={time?'':'empty'} value={time} onChange={e=>setTime(e.target.value)} onClick={e=>{try{e.target.showPicker()}catch{}}}/><ChevronDown/></div>
+              <input disabled={!origin} aria-label="出發時間" type="time" className={time?'':'empty'} value={time} onChange={e=>setTime(e.target.value)} onClick={e=>{try{e.target.showPicker()}catch{}}}/><ChevronDown/></div>
           </label>
           <label><b><Timer/>最長車程</b>
-            <div className="input"><select value={limit} onChange={e=>setLimit(e.target.value)}>
+            <div className="input"><select disabled={!origin} value={limit} onChange={e=>setLimit(e.target.value)}>
               <option value="">不限車程</option>
               {[15,30,45,60,90,120,150,180,240,300,360].map(n=><option key={n} value={n}>{n%60?n+' 分鐘':n/60+' 小時'}內</option>)}
             </select><ChevronDown/></div>
@@ -91,14 +98,14 @@ function App(){
           <label><input type="checkbox" role="switch" checked={transfers} onChange={e=>setTransfers(e.target.checked)}/>包含轉車</label>
           <label><input type="checkbox" role="switch" checked={hsr} onChange={e=>{
             setHsr(e.target.checked)
-            if(!e.target.checked && !stations.includes(station))setStation('')
+            if(!e.target.checked && !stations.includes(station))chooseStation('')
           }}/>包含高鐵</label>
         </div>
         <div className="hint" aria-live="polite">
           {!options.size?'沒有符合的班次，請提早出發或放寬車程。':
             showMap?<a href="#map"><Map/>查看 {options.size} 個可抵達車站 ↓</a>:
-            '所有欄位皆為選填，留空即可隨機探索全台'}
-          {(station||time||limit||!transfers||hsr)&&<button type="button" onClick={()=>{setStation('');setTime('');setLimit('');setHsr(false);setTransfers(true)}}><RotateCcw/>重設</button>}
+            origin?'設定最長車程即可查看可抵達車站':'可直接抽選，或先選出發站再設定時間與車程'}
+          {(station||time||limit||!transfers||hsr)&&<button type="button" onClick={()=>{chooseStation('');setHsr(false);setTransfers(true)}}><RotateCcw/>重設</button>}
         </div>
       </form>
     </main>
@@ -107,9 +114,9 @@ function App(){
     <dialog className={panel==='station'?'picker':''} ref={modal} onClose={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)modal.current.close()}}>
       <article>
         <button className="close" aria-label="關閉" onClick={()=>modal.current.close()}><X/></button>
-        {panel==='station'?<StationPicker hsr={hsr} choose={name=>{setStation(name);modal.current.close()}}/>:panel==='help'?<>
+        {panel==='station'?<StationPicker hsr={hsr} choose={name=>{chooseStation(name);modal.current.close()}}/>:panel==='help'?<>
           <h2>如何探索？</h2>
-          <p>直接抽選，或先填入任一條件。沒指定出發站時，系統會一起抽出起點。</p>
+          <p>選好出發站後，就能設定出發時間與最長車程。沒指定出發站時，系統會一起抽出起點。</p>
           <p>出發時間代表最早發車時間。最長車程包含途中等車，不含出發前等待或回程。同系統轉車至少預留 5 分鐘，台鐵與高鐵間至少 15 分鐘。請依現場狀況預留步行時間。</p>
           <p>選好出發站和最長車程，就能在下方地圖瀏覽可達站。使用滾輪或雙指縮放，點選站點查看班次。</p>
           <p>使用 {date} 的<a href="https://data.gov.tw/dataset/6138">台鐵時刻表</a>和<a href="https://data.gov.tw/dataset/33425">車站資料</a>，不含即時誤點或座位資訊。</p>
@@ -117,10 +124,10 @@ function App(){
           <h2>抽選紀錄</h2>
           {!history.length&&<p>還沒有紀錄，來抽出第一站吧！</p>}
           {history.map((r,i)=><button key={i} className="past" onClick={()=>{setTrip(r);open('detail')}}>{r.date}<Trip trip={r}/></button>)}
-        </>:trip&&<div className="result">
+        </>:panel&&trip&&<div className="result">
           <div className="kicker">你的下一站</div><h2>{label(trip.to,trip.legs?.at(-1)?.hsr)}站</h2>
           <Trip trip={trip}/><p>{trip.date} 參考班次{trip.legs?.some(l=>l.hsr)&&<><br/>高鐵中途站為估算時間，請核對當日班次。</>}</p>
-          <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label(trip.to,trip.legs?.at(-1)?.hsr).split('／').at(-1)+'車站 台灣')}`} target="_blank" rel="noreferrer">探索車站周邊 <ArrowUpRight size={16}/></a>
+          <StationLink name={trip.to} hsr={trip.legs?.at(-1)?.hsr}/>
           <button className="go" disabled={!options.size} onClick={random}><Dices/>再抽一次</button>
         </div>}
       </article>

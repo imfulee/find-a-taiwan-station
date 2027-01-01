@@ -3,9 +3,18 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import land from './taiwan.json'
 import {coords,label,railName} from './routes'
-import {Maximize, MapPinned} from 'lucide-react'
+import {Maximize, MapPinned, ArrowUpRight} from 'lucide-react'
 
 export const clock = minutes => [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':')
+export function StationLink({name,hsr}){
+  // Shared stations can have separate TRA and HSR entrances.
+  const query=hsr ? '高鐵'+railName(name)+'站 台灣' : coords[name]?.join(',') || name+'車站 台灣'
+  return <a className="stationLink" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`}
+    target="_blank" rel="noopener noreferrer" aria-label={`在 Google Maps 開啟${label(name,hsr)}站`}>
+    Google Maps <ArrowUpRight size={15}/>
+  </a>
+}
+
 export function Trip({trip}) {
   const legs=trip.legs||[trip]
   return <div className="trip">
@@ -53,7 +62,13 @@ export default function ReachMap({origin,options,time,hsr,onSelect}){
       <div className="mapWrap">
         <div ref={box} className="map" aria-label="台灣可達車站地圖"/>
         <button className="reset" aria-label="顯示全部站點" onClick={()=>reset.current()}><Maximize size={19}/></button>
-        {selected&&<button className="info" onClick={()=>onSelect(selected)}><Trip trip={selected}/>查看目的地 →</button>}
+        {selected&&<div className="info">
+          <Trip trip={selected}/>
+          <div className="mapActions">
+            <StationLink name={selected.to} hsr={selected.hsr}/>
+            <button onClick={()=>onSelect(selected)}>查看目的地 →</button>
+          </div>
+        </div>}
       </div>
       <div className="list">{routes.map(r=><button key={r.to} className={active===r.to?'active':''}
         onClick={()=>{setActive(r.to);focus.current(r.to);const pin=pins.current.get(r.to);pin.bringToFront().openTooltip()}}>

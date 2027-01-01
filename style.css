@@ -161,3 +161,16 @@ main{min-height:805px}
 .picker article{padding:22px}
 .switches{margin-top:14px}
 }
+.fields label:has(:disabled) .input{background:#eeeee9;color:#707a7c;border-color:#e0e2dc}
+.fields label:has(:disabled) b,.fields label:has(:disabled) b svg{color:#687674}
+.fields :disabled{cursor:not-allowed}
+.fields select:disabled{color:inherit;opacity:1;-webkit-text-fill-color:currentColor}
+.stationTitle,.mapActions{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.stationTitle{margin-bottom:10px}
+.stationTitle b{margin:0}
+.stationLink{font-size:14px;gap:2px;white-space:nowrap}
+.stationTitle .stationLink{font-size:12px}
+.info{text-align:center}
+.mapActions{margin-top:10px;gap:14px;font-size:14px;justify-content:center}
+@media(max-width:720px){.stationTitle{margin-bottom:5px}.stationTitle .stationLink{font-size:13px}}
+@media(min-width:721px) and (max-width:1040px){.stationTitle b{font-size:14px;letter-spacing:0;gap:3px}.stationTitle .stationLink{font-size:11px}}
