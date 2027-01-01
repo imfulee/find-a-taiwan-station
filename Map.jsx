@@ -1,0 +1,58 @@
+import React, {useEffect,useRef,useState} from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import land from './taiwan.json'
+import {coords} from './routes'
+import {Maximize, MapPinned} from 'lucide-react'
+
+export const clock = minutes => [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':')
+export function Trip({trip}) {
+  return <div className="trip">{trip.from} {clock(trip.dep)} → {trip.to} {trip.arr<trip.dep?'次日 ':''}{clock(trip.arr)}<br/>{trip.train} 次 · 車程 {trip.duration} 分鐘</div>
+}
+
+export default function ReachMap({origin,options,time,onSelect}){
+  const focus=useRef(), box=useRef(), reset=useRef(), pins=useRef()
+  const [active,setActive]=useState('')
+  const routes=Array.from(options.values(),list=>list.reduce((a,b)=>time
+    ? a.dep<b.dep?a:b
+    : a.duration<b.duration?a:b)).sort((a,b)=>a.duration-b.duration)
+
+  useEffect(()=>{
+    const map=L.map(box.current,{minZoom:7,maxZoom:15,zoomSnap:.25,attributionControl:false,
+      maxBounds:[[19,116],[28,126]]})
+    land.forEach((polygon,i)=>L.polygon(polygon,{interactive:false,color:'#fffde8',weight:1.3,fillOpacity:1,
+      fillColor:['#a7c57b','#bdd48d','#91b76e','#aacf88'][i%4]}).addTo(map))
+    const bounds=L.latLngBounds([coords[origin],...Array.from(options.keys(),name=>coords[name])])
+    focus.current=name=>map.panTo(coords[name],{animate:false})
+    reset.current=()=>map.fitBounds(bounds,{padding:[42,42],maxZoom:12})
+    reset.current()
+    pins.current=new Map()
+    for(const name of [...options.keys(),origin]){
+      const start=name===origin
+      const dot=L.circleMarker(coords[name],{radius:start?9:6,weight:2,color:'white',fillColor:start?'#fb652b':'#007a79',fillOpacity:1})
+        .addTo(map).bindTooltip(name,{permanent:start,direction:'top',offset:[0,-7]})
+      if(!start) dot.on('click',()=>{setActive(name);dot.openTooltip()})
+      pins.current.set(name,dot)
+    }
+    const observer=new ResizeObserver(()=>map.invalidateSize())
+    observer.observe(box.current)
+    setActive('')
+    return ()=>{observer.disconnect();map.remove()}
+  },[options,origin])
+  const selected=routes.find(r=>r.to===active)
+  return <section className="mapCard" id="map">
+    <h2><MapPinned/> 可抵達的車站 <small>{routes.length} 站</small></h2>
+    <div className="legend"><i/> {origin}出發　<i/> 直達站　·　{time?'最早發車':'最短車程'}</div>
+    <div className="explore">
+      <div className="mapWrap">
+        <div ref={box} className="map" aria-label="台灣直達車站地圖"/>
+        <button className="reset" aria-label="顯示全部站點" onClick={()=>reset.current()}><Maximize size={19}/></button>
+        {selected&&<button className="info" onClick={()=>onSelect(selected)}><Trip trip={selected}/>查看目的地 →</button>}
+      </div>
+      <div className="list">{routes.map(r=><button key={r.to} className={active===r.to?'active':''}
+        onClick={()=>{setActive(r.to);focus.current(r.to);const pin=pins.current.get(r.to);pin.bringToFront().openTooltip()}}>
+        <b>{r.to}</b><span>{clock(r.dep)} 發 · {r.duration} 分</span></button>)}</div>
+    </div>
+    <small>地圖資料來自 <a href="https://github.com/g0v/twgeojson">g0v / twgeojson</a> · Leaflet</small>
+  </section>
+}

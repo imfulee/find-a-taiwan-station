@@ -1,0 +1,1 @@
+{"name":"find-a-taiwan-station","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build --base=./","test":"node --test"},"dependencies":{"leaflet":"^1.9.4","lucide-react":"1.96.0","react":"19.3.1","react-dom":"19.3.1"},"devDependencies":{"vite":"6.3.4"}}
