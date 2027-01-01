@@ -2,20 +2,26 @@ import React, {useEffect,useRef,useState} from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import land from './taiwan.json'
-import {coords} from './routes'
+import {coords,label,railName} from './routes'
 import {Maximize, MapPinned} from 'lucide-react'
 
 export const clock = minutes => [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':')
 export function Trip({trip}) {
-  return <div className="trip">{trip.from} {clock(trip.dep)} → {trip.to} {trip.arr<trip.dep?'次日 ':''}{clock(trip.arr)}<br/>{trip.train} 次 · 車程 {trip.duration} 分鐘</div>
+  const legs=trip.legs||[trip]
+  return <div className="trip">
+    {legs.map((leg,i)=><div key={i}>
+      {i>0&&<small>轉車等候 {leg.dep-legs[i-1].arr} 分鐘</small>}
+      <div>{leg.hsr?'高鐵':'台鐵'} {leg.train} 次</div>
+      {leg.hsr?railName(leg.from):leg.from} {clock(leg.dep)} → {leg.hsr?railName(leg.to):leg.to} {leg.arr<leg.dep?'次日 ':''}{clock(leg.arr)}
+    </div>)}
+    <small>{legs.length===1?'直達':'轉車 '+(legs.length-1)+' 次'} · 共 {trip.duration} 分鐘</small>
+  </div>
 }
 
-export default function ReachMap({origin,options,time,onSelect}){
+export default function ReachMap({origin,options,time,hsr,onSelect}){
   const focus=useRef(), box=useRef(), reset=useRef(), pins=useRef()
   const [active,setActive]=useState('')
-  const routes=Array.from(options.values(),list=>list.reduce((a,b)=>time
-    ? a.dep<b.dep?a:b
-    : a.duration<b.duration?a:b)).sort((a,b)=>a.duration-b.duration)
+  const routes=Array.from(options.values(),list=>list[0]).sort((a,b)=>a.duration-b.duration)
 
   useEffect(()=>{
     const map=L.map(box.current,{zoomAnimation:false,minZoom:7,maxZoom:15,zoomSnap:.25,attributionControl:false,
@@ -30,7 +36,7 @@ export default function ReachMap({origin,options,time,onSelect}){
     for(const name of [...options.keys(),origin]){
       const start=name===origin
       const dot=L.circleMarker(coords[name],{radius:start?9:6,weight:2,color:'white',fillColor:start?'#fb652b':'#007a79',fillOpacity:1})
-        .addTo(map).bindTooltip(name,{permanent:start,direction:'top',offset:[0,-7]})
+        .addTo(map).bindTooltip(label(name,hsr),{permanent:start,direction:'top',offset:[0,-7]})
       if(!start) dot.on('click',()=>{setActive(name);dot.openTooltip()})
       pins.current.set(name,dot)
     }
@@ -38,20 +44,20 @@ export default function ReachMap({origin,options,time,onSelect}){
     observer.observe(box.current)
     setActive('')
     return ()=>{observer.disconnect();map.remove()}
-  },[options,origin])
+  },[options,origin,hsr])
   const selected=routes.find(r=>r.to===active)
   return <section className="mapCard" id="map">
     <h2><MapPinned/> 可抵達的車站 <small>{routes.length} 站</small></h2>
-    <div className="legend"><i/> {origin}出發　<i/> 直達站　·　{time?'最早發車':'最短車程'}</div>
+    <div className="legend"><i/> {label(origin,hsr)}出發　<i/> 可達站　·　{time?'最早抵達':'最短車程'}</div>
     <div className="explore">
       <div className="mapWrap">
-        <div ref={box} className="map" aria-label="台灣直達車站地圖"/>
+        <div ref={box} className="map" aria-label="台灣可達車站地圖"/>
         <button className="reset" aria-label="顯示全部站點" onClick={()=>reset.current()}><Maximize size={19}/></button>
         {selected&&<button className="info" onClick={()=>onSelect(selected)}><Trip trip={selected}/>查看目的地 →</button>}
       </div>
       <div className="list">{routes.map(r=><button key={r.to} className={active===r.to?'active':''}
         onClick={()=>{setActive(r.to);focus.current(r.to);const pin=pins.current.get(r.to);pin.bringToFront().openTooltip()}}>
-        <b>{r.to}</b><span>{clock(r.dep)} 發 · {r.duration} 分</span></button>)}</div>
+        <b>{label(r.to,r.hsr)}</b><span>{r.legs.length>1?`轉 ${r.legs.length-1} 次`:"直達"}{r.legs.some(l=>l.hsr)?" · 高鐵":""}<br/>{clock(r.dep)} 發 · {r.duration} 分</span></button>)}</div>
     </div>
     <small>地圖資料來自 <a href="https://github.com/g0v/twgeojson">g0v / twgeojson</a> · Leaflet</small>
   </section>

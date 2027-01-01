@@ -24,7 +24,7 @@ def build(date, stations, data):
     names = {s['stationCode']: s['stationName'] for s in stations}
     trains = []
     for train in data['TrainInfos']:
-        if '不單售' in train['Note']:
+        if any(term in (train['Note'] or '') for term in ['不單售', '專車', '包車', '團體專用']):
             continue
         stops = []
         for stop in sorted(train['TimeInfos'], key=lambda s: int(s['Order'])):
@@ -37,7 +37,7 @@ def build(date, stations, data):
     if len(trains) < 500:
         raise ValueError('Incomplete schedule')
     Path('schedule.json').write_text(json.dumps(
-        dict(date=date, trains=trains, coords={s['stationName']: list(map(float,s['gps'].split())) for s in stations if s['gps']}), ensure_ascii=False, separators=(',', ':')))
+        dict(date=date, trains=trains, counties={s['stationName']:s['stationAddrTw'][:3] for s in stations}, coords={s['stationName']: list(map(float,s['gps'].split())) for s in stations if s['gps']}), ensure_ascii=False, separators=(',', ':')))
 
 
 if __name__ == '__main__':

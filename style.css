@@ -130,3 +130,34 @@ main{background:#90b264}
 .train{transform:translate(192px,360px) scale(.91,.76)}
 .goose{transform:translate(795px,342px) scale(1.07,.76)}
 }
+.station{min-width:0}
+.station button{width:100%;height:58px;font-weight:400;padding:0 35px 0 14px;text-align:left}
+.station span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.switches,.switches label,.search,.groups section div{display:flex;align-items:center}
+.switches{justify-content:center;gap:32px;margin:17px 0 0}
+.switches label{gap:8px;font-size:15px;cursor:pointer}
+.switches input{background:#a5afae;width:38px;height:22px;padding:3px;margin:0}
+.switches input:checked{background:#367450}
+.switches input:before{content:'';display:block;background:white;width:16px;height:16px;border-radius:50%}
+.switches input:checked:before{transform:translateX(16px)}
+.hint{margin-top:14px;padding-top:12px}
+form{padding-block:23px 15px}
+.picker{width:min(540px,94vw)}
+.search{gap:10px;margin-bottom:12px}
+.search>*{height:44px;border:1px solid #ccdad1;background:white;min-width:0}
+.search select{width:132px;flex-shrink:0;appearance:auto}
+.groups{height:min(51dvh,480px);overflow:auto}
+.groups section div{gap:8px;flex-wrap:wrap}
+.groups button{background:#e7efe2;padding:6px 14px;border-radius:8px}
+.groups h3{margin:14px 0 6px;font-size:15px}
+.info{max-width:96%;max-height:75%;overflow:auto}
+.list span{flex-shrink:0;text-align:right}
+.list b{text-align:left}
+@media(max-width:720px){
+.station{grid-column:span 2}
+.station button{height:46px;padding-left:10px;font-size:15px}
+form{padding:15px}
+main{min-height:805px}
+.picker article{padding:22px}
+.switches{margin-top:14px}
+}
