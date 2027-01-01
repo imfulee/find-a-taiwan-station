@@ -74,3 +74,27 @@ test('independent HSR switch and timed change at a shared station',()=>{
     }
   }
 })
+
+import {hsrOrigins} from './routes.js'
+test('all 12 HSR origins board high-speed trains at the selected hub',()=>{
+  assert.equal(hsrOrigins.size,12)
+  for(const [station,hub] of hsrOrigins){
+    assert.ok(counties[hub] && coords[hub])
+    const direct=choices(station,'',180,false,true)
+    assert.ok(direct.size>0)
+    assert.ok(!direct.has(hub))
+    for(const [trip] of direct.values()){
+      assert.equal(trip.legs.length,1)
+      assert.equal(trip.legs[0].from,hub)
+      assert.ok(trip.legs[0].hsr)
+    }
+  }
+})
+test('HSR departure remains mandatory when changing to TRA',()=>{
+  const mixed=choices('高鐵臺中','08:00',120,true,true)
+  assert.ok([...mixed.values()].some(([trip])=>trip.legs.some(l=>!l.hsr)))
+  for(const [trip] of mixed.values()){
+    assert.equal(trip.legs[0].from,'新烏日')
+    assert.ok(trip.legs[0].hsr)
+  }
+})

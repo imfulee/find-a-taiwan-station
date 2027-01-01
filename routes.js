@@ -10,6 +10,7 @@ export const stations = [...new Set(trains.flatMap(([, stops]) => stops.map(([na
 // A shared node represents a station complex. Keep each railway's name on the ticket.
 const hubs='南港 臺北 板橋 高鐵桃園 六家 豐富 新烏日 高鐵彰化 高鐵雲林 高鐵嘉義 沙崙 新左營'.split(' ')
 const hsrNames='南港 臺北 板橋 桃園 新竹 苗栗 臺中 彰化 雲林 嘉義 臺南 左營'.split(' ')
+export const hsrOrigins = new Map(hsrNames.map((name,i)=>['高鐵'+name,hubs[i]]))
 export const railName = name => hsrNames[hubs.indexOf(name)] || name
 export const label = (name,hsr) => hsr && railName(name)!==name && !name.startsWith('高鐵')
   ? name+'／高鐵'+railName(name) : name
@@ -27,7 +28,9 @@ function departures(rows,hsr){
 const rail=departures(trains,false).sort((a,b)=>a.dep-b.dep)
 const combined=[...rail,...departures(express,true)].sort((a,b)=>a.dep-b.dep)
 
-export function choices(origin, time, limit, transfers=true, hsr=false) {
+export function choices(station, time, limit, transfers=true, hsr=false) {
+  const startOnHsr=hsrOrigins.has(station)
+  const origin=hsrOrigins.get(station)??station
   const [h,m] = time ? time.split(':').map(Number) : [0,0]
   const byStation = new Map()
   const connections = new Map()
@@ -35,7 +38,7 @@ export function choices(origin, time, limit, transfers=true, hsr=false) {
   // Process each possible boarding in time order. Among feasible incoming
   // journeys a later initial departure leaves more of the duration budget.
   for(const {train,stops,from,dep,index,hsr:fast} of hsr?combined:rail){
-    if(dep<h*60+m)continue
+    if(dep<h*60+m || (startOnHsr && from===origin && !fast))continue
     let prior=null
     if(origin && from!==origin){
       if(!transfers) continue

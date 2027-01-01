@@ -27,7 +27,7 @@ export function Trip({trip}) {
   </div>
 }
 
-export default function ReachMap({origin,options,time,hsr,onSelect}){
+export default function ReachMap({origin,station,options,time,hsr,onSelect}){
   const focus=useRef(), box=useRef(), reset=useRef(), pins=useRef()
   const [active,setActive]=useState('')
   const routes=Array.from(options.values(),list=>list[0]).sort((a,b)=>a.duration-b.duration)
@@ -45,7 +45,7 @@ export default function ReachMap({origin,options,time,hsr,onSelect}){
     for(const name of [...options.keys(),origin]){
       const start=name===origin
       const dot=L.circleMarker(coords[name],{radius:start?9:6,weight:2,color:'white',fillColor:start?'#fb652b':'#007a79',fillOpacity:1})
-        .addTo(map).bindTooltip(label(name,hsr),{permanent:start,direction:'top',offset:[0,-7]})
+        .addTo(map).bindTooltip(start?station:label(name,hsr),{permanent:start,direction:'top',offset:[0,-7]})
       if(!start) dot.on('click',()=>{setActive(name);dot.openTooltip()})
       pins.current.set(name,dot)
     }
@@ -53,11 +53,11 @@ export default function ReachMap({origin,options,time,hsr,onSelect}){
     observer.observe(box.current)
     setActive('')
     return ()=>{observer.disconnect();map.remove()}
-  },[options,origin,hsr])
+  },[options,origin,station,hsr])
   const selected=routes.find(r=>r.to===active)
   return <section className="mapCard" id="map">
     <h2><MapPinned/> 可抵達的車站 <small>{routes.length} 站</small></h2>
-    <div className="legend"><i/> {label(origin,hsr)}出發　<i/> 可達站　·　{time?'最早抵達':'最短車程'}</div>
+    <div className="legend"><i/> {station}出發　<i/> 可達站　·　{time?'最早抵達':'最短車程'}</div>
     <div className="explore">
       <div className="mapWrap">
         <div ref={box} className="map" aria-label="台灣可達車站地圖"/>

@@ -1,7 +1,7 @@
 import React,{useMemo,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {TrainFront,History,CircleHelp,MapPin,Clock3,Timer,Dices,X,ChevronDown,RotateCcw,Map} from 'lucide-react'
-import {stations,choices,draw,date,allStations,counties,label,holiday} from './routes'
+import {stations,choices,draw,date,hsrOrigins,counties,label,holiday} from './routes'
 import Scene from './Scene'
 import ReachMap,{Trip,StationLink} from './Map'
 import './style.css'
@@ -9,12 +9,14 @@ import './style.css'
 const Artwork=React.memo(Scene)
 const normalize=s=>s.trim().replaceAll('台','臺').replace(/站$/,'')
 const cities='基隆市 臺北市 新北市 桃園市 新竹市 新竹縣 苗栗縣 臺中市 彰化縣 南投縣 雲林縣 嘉義市 嘉義縣 臺南市 高雄市 屏東縣 宜蘭縣 花蓮縣 臺東縣'.split(' ')
-function StationPicker({hsr,choose}){
+function StationPicker({choose}){
   const [city,setCity]=useState('')
   const [search,setSearch]=useState('')
-  const groups=cities.filter(c=>!city||city===c).map(c=>[c,(hsr?allStations:stations)
-    .filter(n=>counties[n]===c && normalize(c+label(n,hsr)).includes(normalize(search)))])
-    .filter(([,names])=>names.length)
+  const matches=(name,county)=>(!city||city===county) && normalize(county+name).includes(normalize(search))
+  const groups=[
+    ['高鐵', [...hsrOrigins.keys()].filter(n=>matches(n,counties[hsrOrigins.get(n)]))],
+    ...cities.map(c=>[c,stations.filter(n=>counties[n]===c && matches(n,c))])
+  ].filter(([,names])=>names.length)
   return <>
     <h2>選擇出發車站</h2>
     <div className="search">
@@ -26,8 +28,8 @@ function StationPicker({hsr,choose}){
     <div className="groups">
       <button onClick={()=>choose('')}>不限車站</button>
       {!groups.length&&<p>查無車站，請更換縣市或關鍵字。</p>}
-      {groups.map(([c,names])=><section key={c}><h3>{c}</h3><div>
-        {names.map(n=><button key={n} onClick={()=>choose(n)}>{label(n,hsr)}</button>)}
+      {groups.map(([c,names])=><section key={c} className={c==='高鐵'?'hsrGroup':undefined}><h3>{c}</h3><div>
+        {names.map(n=><button key={n} onClick={()=>choose(n)}>{n}</button>)}
       </div></section>)}
     </div>
   </>
@@ -44,16 +46,17 @@ function App(){
     try{return JSON.parse(localStorage.getItem('trips'))||[]}catch{return []}
   })
   const modal=useRef()
-  const origin=normalize(station)
+  const origin=hsrOrigins.get(station)??station
   function chooseStation(name){
     setStation(name)
+    if(hsrOrigins.has(name))setHsr(true)
     if(!name){
       setTime('')
       setLimit('')
     }
   }
 
-  const options=useMemo(()=>choices(origin,time,Number(limit),transfers,hsr),[origin,time,limit,transfers,hsr])
+  const options=useMemo(()=>choices(station,time,Number(limit),transfers,hsr),[station,time,limit,transfers,hsr])
   const showMap=!!(origin&&limit&&options.size)
   const open=type=>{setPanel(type);modal.current.showModal()}
   function random(){
@@ -79,8 +82,8 @@ function App(){
       </section>
       <form onSubmit={e=>{e.preventDefault();random()}}>
         <div className="fields">
-          <div className="station"><div className="stationTitle"><b><MapPin/>出發車站</b>{origin&&<StationLink name={origin}/>}</div>
-            <button type="button" className="input" onClick={()=>open('station')}><span>{label(station,hsr)||'不限車站'}</span><ChevronDown/></button>
+          <div className="station"><div className="stationTitle"><b><MapPin/>出發車站</b>{origin&&<StationLink name={origin} hsr={hsrOrigins.has(station)}/>}</div>
+            <button type="button" className="input" onClick={()=>open('station')}><span>{station||'不限車站'}</span><ChevronDown/></button>
           </div>
           <label><b><Clock3/>出發時間</b>
             <div className="input time">{!time&&<span>不限時間</span>}
@@ -98,7 +101,7 @@ function App(){
           <label><input type="checkbox" role="switch" checked={transfers} onChange={e=>setTransfers(e.target.checked)}/>包含轉車</label>
           <label><input type="checkbox" role="switch" checked={hsr} onChange={e=>{
             setHsr(e.target.checked)
-            if(!e.target.checked && !stations.includes(station))chooseStation('')
+            if(!e.target.checked && hsrOrigins.has(station))chooseStation('')
           }}/>包含高鐵</label>
         </div>
         <div className="hint" aria-live="polite">
@@ -109,14 +112,14 @@ function App(){
         </div>
       </form>
     </main>
-    {showMap&&<ReachMap origin={origin} hsr={hsr} options={options} time={time} onSelect={r=>{setTrip(r);open('detail')}}/>}
+    {showMap&&<ReachMap origin={origin} station={station} hsr={hsr} options={options} time={time} onSelect={r=>{setTrip(r);open('detail')}}/>}
     <footer><a href="https://data.gov.tw/dataset/6138">台鐵班表</a> {date} {hsr&&<span> · <a href="https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c7b4e8ef7c">高鐵{holiday?'元旦疏運':'常態'}班表</a>（中途站以發車時間估算，請核對當日班次）</span>}　·　僅供參考，出發前請查詢<a href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/gobytime">台鐵官網</a></footer>
     <dialog className={panel==='station'?'picker':''} ref={modal} onClose={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)modal.current.close()}}>
       <article>
         <button className="close" aria-label="關閉" onClick={()=>modal.current.close()}><X/></button>
-        {panel==='station'?<StationPicker hsr={hsr} choose={name=>{chooseStation(name);modal.current.close()}}/>:panel==='help'?<>
+        {panel==='station'?<StationPicker choose={name=>{chooseStation(name);modal.current.close()}}/>:panel==='help'?<>
           <h2>如何探索？</h2>
-          <p>選好出發站後，就能設定出發時間與最長車程。沒指定出發站時，系統會一起抽出起點。</p>
+          <p>選好出發站後，就能設定出發時間與最長車程。選擇高鐵站會自動開啟「包含高鐵」，第一段搭高鐵。沒指定出發站時，系統會一起抽出起點。</p>
           <p>出發時間代表最早發車時間。最長車程包含途中等車，不含出發前等待或回程。同系統轉車至少預留 5 分鐘，台鐵與高鐵間至少 15 分鐘。請依現場狀況預留步行時間。</p>
           <p>選好出發站和最長車程，就能在下方地圖瀏覽可達站。使用滾輪或雙指縮放，點選站點查看班次。</p>
           <p>使用 {date} 的<a href="https://data.gov.tw/dataset/6138">台鐵時刻表</a>和<a href="https://data.gov.tw/dataset/33425">車站資料</a>，不含即時誤點或座位資訊。</p>

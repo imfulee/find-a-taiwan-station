@@ -174,3 +174,5 @@ main{min-height:805px}
 .mapActions{margin-top:10px;gap:14px;font-size:14px;justify-content:center}
 @media(max-width:720px){.stationTitle{margin-bottom:5px}.stationTitle .stationLink{font-size:13px}}
 @media(min-width:721px) and (max-width:1040px){.stationTitle b{font-size:14px;letter-spacing:0;gap:3px}.stationTitle .stationLink{font-size:11px}}
+.groups .hsrGroup button{background:#ffebd9;color:#913e1d}
+.groups .hsrGroup button:hover{background:#ffd4ae}
