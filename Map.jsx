@@ -18,7 +18,7 @@ export default function ReachMap({origin,options,time,onSelect}){
     : a.duration<b.duration?a:b)).sort((a,b)=>a.duration-b.duration)
 
   useEffect(()=>{
-    const map=L.map(box.current,{minZoom:7,maxZoom:15,zoomSnap:.25,attributionControl:false,
+    const map=L.map(box.current,{zoomAnimation:false,minZoom:7,maxZoom:15,zoomSnap:.25,attributionControl:false,
       maxBounds:[[19,116],[28,126]]})
     land.forEach((polygon,i)=>L.polygon(polygon,{interactive:false,color:'#fffde8',weight:1.3,fillOpacity:1,
       fillColor:['#a7c57b','#bdd48d','#91b76e','#aacf88'][i%4]}).addTo(map))
